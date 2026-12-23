@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Версия Калибра и сборка Windows
-      placeholder: Калибр 0.9.1, Windows 11, номер сборки
+      placeholder: Калибр 0.9.2, Windows 11, номер сборки
     validations:
       required: true
   - type: textarea

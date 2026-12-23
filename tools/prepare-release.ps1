@@ -5,7 +5,9 @@ param(
     [ValidatePattern('^(HEAD|[0-9a-f]{40})$')]
     [string] $Revision = 'HEAD',
     # Только контрольная сборка. Не записывает выпуск и не запускает тесты с записью в реестр.
-    [switch] $CheckOnly
+    [switch] $CheckOnly,
+    # Подготовка архивов без тестов, создающих временные ключи в реестре этого компьютера.
+    [switch] $SkipRegistryTests
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,7 +21,7 @@ function Export-KalibrSource([string] $Tree, [string] $Archive, [string] $Prefix
     $files = @(
         '.gitattributes', '.gitignore', '.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug_report.yml',
         'global.json', 'Kalibr.sln', 'Directory.Build.props', 'README.md', 'RELEASE-NOTES.md', 'SECURITY.md',
-        'docs/GUIDE.md', 'docs/images/kalibr-header.svg', 'docs/images/kalibr.png',
+        'docs/GUIDE.md', 'docs/images/kalibr-header.svg', 'docs/images/download.svg', 'docs/images/kalibr.png',
         'tools/make-icon.ps1', 'tools/prepare-release.ps1', 'tools/verify-driver-recovery.ps1'
     )
     $paths = $files + @('src', 'tests')
@@ -38,6 +40,16 @@ function Export-KalibrSource([string] $Tree, [string] $Archive, [string] $Prefix
             $path = $name.Substring($Prefix.Length + 1)
             if ($path -cnotin $allowed -and $path -cnotmatch '^(src|tests)/(?!.*(?:/bin/|/obj/))[\w./-]+\.(cs|xaml|csproj)$') {
                 throw "Проверьте дополнительный файл в исходниках — $path"
+            }
+            if ($path -notmatch '\.(png|ico)$') {
+                $reader = [IO.StreamReader]::new($entry.Open())
+                try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                # В тестах используются вымышленные профили a и u.
+                if ($text -match '(?i)[a-z]:[\\/]+Users[\\/]+(?![au][\\/]|Public[\\/]|Default[\\/])[\w.-]+[\\/]' -or
+                    $text -match '(?i)\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b' -or
+                    $text -match '(?i)\b(?:gh[pousr]_[\w]{28,}|github_pat_[\w]{30,}|S-1-5-21-(?:\d{7,}-){3}\d{3,})\b') {
+                    throw "Возможные личные данные в файле $path. Проверьте содержимое перед выпуском."
+                }
             }
         }
         foreach ($path in $allowed) {
@@ -105,7 +117,7 @@ function Build-KalibrPackage([string] $Work, [string] $Version, [string] $Dotnet
     $results = Join-Path $Work 'results'
     & $Dotnet build Kalibr.sln -c Release -p:NuGetAuditMode=all --disable-build-servers -m:1
     $filter = 'FullyQualifiedName~Kalibr.Core.Tests.|Category=Portable'
-    if ($CheckOnly) {
+    if ($CheckOnly -or $SkipRegistryTests) {
         # У старых ревизий даже читающие тесты RegistryIntegrationTests удаляют тестовый ключ в Dispose.
         $filter = "($filter)&FullyQualifiedName!~RegistryIntegrationTests&FullyQualifiedName!~CatalogRegistryWritesRoundTripInIsolatedWindowsKeys"
     }
