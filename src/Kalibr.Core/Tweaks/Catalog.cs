@@ -111,7 +111,9 @@ public sealed class GameModeTweak : Tweak
 
     public override string Title => "Игровой режим Windows";
 
-    public override string Description => "Включает игровой режим: Windows отдаёт игре приоритет и не ставит обновления драйверов во время игры.";
+    public override string Description => "Только по вашему выбору. Игровой режим влияет на распределение ресурсов в Windows. Калибр не меняет приоритеты процессов.";
+
+    public override bool IsRecommended(TweakContext ctx) => false;
 
     public override IEnumerable<IChange> Changes(TweakContext ctx)
     {

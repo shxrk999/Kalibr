@@ -24,10 +24,22 @@ public class SafetyTests
     [InlineData(@"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{abc}", "TcpAckFrequency")]
     [InlineData(@"HKLM\SYSTEM\CurrentControlSet\Enum\PCI\VEN_10DE\x\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties", "MSISupported")]
     [InlineData(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\game.exe\PerfOptions", "CpuPriorityClass")]
+    [InlineData(@"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\app.exe\PerfOptions", "IoPriority")]
+    [InlineData(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\app.exe\PerfOptions", "PagePriority")]
+    [InlineData(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "SystemResponsiveness")]
+    [InlineData(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games", "GPU Priority")]
+    [InlineData(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio", "Priority")]
+    [InlineData(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games", "Scheduling Category")]
     [InlineData(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "EnableSmartScreen")]
     public void ForbiddenRegistry_IsDetected(string key, string name)
     {
         Assert.True(SafetyGuard.IsForbiddenRegistry(key, name));
+    }
+
+    [Fact]
+    public void GameModeRequiresExplicitSelection()
+    {
+        Assert.False(Assert.IsType<GameModeTweak>(TweakCatalog.Find("game-mode")).IsRecommended(null!));
     }
 
     [Theory]

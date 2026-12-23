@@ -70,6 +70,7 @@ public static partial class SafetyGuard
 
         // Защищённые параметры планировщика и TCP
         new(@"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation"),
+        new(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "SystemResponsiveness", "Priority", "GPU Priority", "Scheduling Category"),
         new(@"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces", "TcpAckFrequency", "TCPNoDelay", "TcpDelAckTicks"),
         new(@"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters", "TcpAckFrequency", "TCPNoDelay", "TcpDelAckTicks"),
     };
@@ -78,8 +79,7 @@ public static partial class SafetyGuard
     private static readonly (string Fragment, string? Name)[] ForbiddenFragments =
     {
         (@"\Interrupt Management\MessageSignaledInterruptProperties", "MSISupported"),
-        (@"\Image File Execution Options\", "CpuPriorityClass"),
-        (@"\Image File Execution Options\", "IoPriority"),
+        (@"\Image File Execution Options\", null),
     };
 
     /// <summary>Бросает SafetyViolationException, если изменение запрещено правилами программы.</summary>
