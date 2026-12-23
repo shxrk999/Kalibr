@@ -29,13 +29,22 @@ public sealed partial class AutorunRow : ObservableObject
 
     public bool IsEnabled => Entry.IsEnabled;
 
-    public string StateText => Entry.IsEnabled ? "Включено" : "Отключено";
+    public string StateText => Entry switch
+    {
+        { Missing: true } => "Нет записи",
+        { CanPin: true, KeepDisabled: true } => "Сбой правила",
+        { KeepDisabled: true, IsEnabled: true } => "Возвращено",
+        { KeepDisabled: true } => "Закреплено",
+        { Kind: AutorunKind.Service, IsEnabled: false } => "Вручную",
+        _ => Entry.IsEnabled ? "Включено" : "Отключено",
+    };
 
     public bool IsMicrosoft => Entry.IsMicrosoft;
 
     public string? Hint => Entry.Hint;
 
-    public string Details => Hint == null ? Entry.Location : $"{Entry.Location}. {Hint}";
+    public string Details => Entry.Missing ? "Нажмите «Включить отмеченные», чтобы удалить оставшееся задание Калибра."
+        : Hint == null ? Entry.Location : $"{Entry.Location}. {Hint}";
 }
 
 /// <summary>Отключение и восстановление записей автозагрузки без их удаления.</summary>
@@ -52,7 +61,7 @@ public sealed partial class AutorunsViewModel : PageViewModel
     private AutorunRow? selectedRow;
 
     [ObservableProperty]
-    private bool isLoaded;
+    private bool hasEdgeStartup;
 
     public AutorunsViewModel(AutorunScanner scanner, AutorunService service, OperationRunner operations, IDialogService dialogs, IActionLog log, bool isElevated)
         : base("Автозагрузка")
@@ -72,7 +81,7 @@ public sealed partial class AutorunsViewModel : PageViewModel
 
     public override void OnShown()
     {
-        if (!IsLoaded && !operations.IsBusy)
+        if (!operations.IsBusy && !Rows.Any(r => r.IsChecked))
         {
             _ = RefreshAsync();
         }
@@ -85,7 +94,7 @@ public sealed partial class AutorunsViewModel : PageViewModel
         {
             var warnings = new List<string>();
             IReadOnlyList<AutorunEntry> entries = scanner.Scan(service.DisabledServiceNames(), warnings);
-            return Task.FromResult((entries, warnings));
+            return Task.FromResult((service.WithSavedState(entries, warnings), warnings));
         });
         if (!ok)
         {
@@ -103,7 +112,7 @@ public sealed partial class AutorunsViewModel : PageViewModel
             Rows.Add(new AutorunRow(e));
         }
 
-        IsLoaded = true;
+        HasEdgeStartup = Rows.Any(r => r.Entry.EdgeTarget != null);
     }
 
     [RelayCommand]
@@ -114,7 +123,8 @@ public sealed partial class AutorunsViewModel : PageViewModel
 
     private async Task ToggleAsync(bool enable)
     {
-        List<AutorunRow> selected = Rows.Where(r => r.IsChecked && r.IsEnabled != enable).ToList();
+        List<AutorunRow> selected = Rows.Where(r => r.IsChecked &&
+            (r.IsEnabled != enable || (enable ? r.Entry.KeepDisabled : r.Entry.CanPin))).ToList();
         if (selected.Count == 0)
         {
             dialogs.Info("Нечего менять", enable ? "Отметьте отключённые записи, которые нужно включить." : "Отметьте включённые записи, которые нужно отключить.");
@@ -127,9 +137,15 @@ public sealed partial class AutorunsViewModel : PageViewModel
             return;
         }
 
-        var items = selected.Select(r => new ConfirmItem(r.Hint == null ? r.Name : $"{r.Name} — {r.Hint}", r.Hint != null && !enable)).ToList();
+        var items = selected.Select(r => new ConfirmItem(enable || r.Hint == null ? r.Name : $"{r.Name} — {r.Hint}", r.Hint != null && !enable)).ToList();
         string heading = enable ? "Включить отмеченные?" : "Отключить отмеченные?";
         string message = enable ? "Будут снова запускаться вместе с Windows:" : "Перестанут запускаться вместе с Windows (ничего не удаляется, можно включить обратно):";
+        if (selected.Any(r => r.Entry.EdgeTarget != null))
+        {
+            message = enable
+                ? "Калибр удалит свои задания для выбранных записей Edge и восстановит доступные параметры автозагрузки."
+                : "Калибр отключит автозапуск выбранных записей. Для Edge Update будут созданы видимые задания Windows с повышенными правами. Они проверяют выбор и повторяют отключение, пока вы не включите запись или не выполните общий откат.";
+        }
         if (!dialogs.Confirm(heading, message, items, enable ? "Включить" : "Отключить"))
         {
             return;

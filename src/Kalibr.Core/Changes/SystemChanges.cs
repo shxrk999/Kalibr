@@ -64,10 +64,18 @@ public sealed class TaskRestorer : IRestorer
 
     public void Restore(RollbackEntry entry)
     {
-        if (tasks.GetEnabled(entry.Target) != null)
+        string path = entry.Target;
+        bool enable = entry.Data.GetValueOrDefault("enabled") == "1";
+        if (tasks.GetEnabled(path) == null)
         {
-            tasks.SetEnabled(entry.Target, entry.Data.GetValueOrDefault("enabled") == "1");
+            if (!enable || !Autoruns.EdgeStartup.IsCoreTask(path) || tasks is not Autoruns.IEdgeTaskLookup lookup ||
+                lookup.FindCurrentLogonTask() is not { } replacement || !Autoruns.EdgeStartup.IsCoreTask(replacement))
+                return;
+            path = replacement;
         }
+        tasks.SetEnabled(path, enable);
+        if (tasks.GetEnabled(path) != enable)
+            throw new InvalidOperationException("Планировщик не подтвердил восстановление задачи.");
     }
 }
 

@@ -45,7 +45,7 @@ public sealed class AutorunTests : IDisposable
         Assert.Empty(warnings);
         Assert.DoesNotContain(entries, e => e.ValueName == "SecurityHealth");
         Assert.DoesNotContain(entries, e => e.Key is "WinDefend" or "MDCoreSvc");
-        Assert.All(entries.Where(e => e.Kind == AutorunKind.Service && e.Name.Contains("Claude", StringComparison.OrdinalIgnoreCase)), e => Assert.NotNull(e.Hint));
+        Assert.All(entries.Where(e => e.Kind == AutorunKind.Service && e.Key.Equals("CoworkVMService", StringComparison.OrdinalIgnoreCase)), e => Assert.NotNull(e.Hint));
     }
 
     [Fact]
@@ -90,6 +90,25 @@ public sealed class AutorunTests : IDisposable
         {
             Assert.True(initial == now, key);
         }
+    }
+
+    [Theory]
+    [InlineData(EdgeStartupTarget.Service)]
+    [InlineData(EdgeStartupTarget.LogonTask)]
+    public void EdgeTaskDefinitionIsValidWithoutRegistration(EdgeStartupTarget target)
+    {
+        dynamic scheduler = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
+        scheduler.Connect();
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        dynamic definition = WindowsEdgeStartupPolicy.CreateDefinition(scheduler, target, identity.Name);
+        Assert.Equal(1, (int)definition.Actions.Count);
+        Assert.Equal("PT5M", (string)definition.Triggers[1].Repetition.Interval);
+        Assert.False((bool)definition.Settings.Hidden);
+        Assert.Equal(WindowsEdgeStartupPolicy.Arguments(target), (string)definition.Actions[1].Arguments);
+        Assert.DoesNotContain("Kalibr.exe", (string)definition.XmlText, StringComparison.OrdinalIgnoreCase);
+        const int validateOnly = 1;
+        scheduler.GetFolder(@"\").RegisterTaskDefinition("Kalibr-Check-" + Guid.NewGuid().ToString("N"),
+            definition, validateOnly, identity.Name, null, 2, null);
     }
 
     [Fact]

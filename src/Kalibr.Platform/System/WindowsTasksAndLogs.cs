@@ -7,7 +7,7 @@ using Kalibr.Core.SystemApi;
 namespace Kalibr.Platform.SystemImpl;
 
 /// <summary>Задачи планировщика через COM Task Scheduler 2.0 (Schedule.Service).</summary>
-public sealed class WindowsScheduledTasks : IScheduledTasks, Kalibr.Core.Gpu.ILogonTasks
+public sealed class WindowsScheduledTasks : IScheduledTasks, Kalibr.Core.Gpu.ILogonTasks, Core.Autoruns.IEdgeTaskLookup
 {
     // Константы Task Scheduler 2.0 (taskschd.h): TASK_TRIGGER_LOGON = 9, TASK_ACTION_EXEC = 0,
     // TASK_CREATE = 2, TASK_LOGON_INTERACTIVE_TOKEN = 3, TASK_RUNLEVEL_HIGHEST = 1.
@@ -18,6 +18,9 @@ public sealed class WindowsScheduledTasks : IScheduledTasks, Kalibr.Core.Gpu.ILo
     private const int RunLevelHighest = 1;
 
     public bool Exists(string path) => Find(path) != null;
+
+    public string? FindCurrentLogonTask() => Autoruns.AutorunScanner.TaskEntries()
+        .SingleOrDefault(e => e.EdgeTarget == Core.Autoruns.EdgeStartupTarget.LogonTask)?.Key;
 
     public LogonTaskStatus Check(string path, string executable, string arguments)
     {

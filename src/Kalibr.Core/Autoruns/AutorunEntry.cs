@@ -27,6 +27,14 @@ public sealed record AutorunEntry
 
     public bool IsEnabled { get; init; }
 
+    public bool KeepDisabled { get; init; }
+
+    public bool CanPin { get; init; }
+
+    public bool Missing { get; init; }
+
+    public EdgeStartupTarget? EdgeTarget => EdgeStartup.Target(this);
+
     public bool IsMicrosoft { get; init; }
 
     /// <summary>Где записано: раздел реестра, папка, путь задачи, имя службы.</summary>
@@ -108,11 +116,19 @@ public static partial class AutorunRules
         return false;
     }
 
-    /// <summary>«Отключение может помешать работе программы»: VPN и прокси, служба Claude, задача программы для видеокарты.</summary>
+    /// <summary>Предупреждения о зависимостях программ и фоновых задачах.</summary>
     public static string? Hint(AutorunEntry e)
     {
         string text = $"{e.Name} {e.Key} {e.Command}";
-        if (e.Kind == AutorunKind.Service && (VpnOrProxy().IsMatch(text) || text.Contains("Claude", StringComparison.OrdinalIgnoreCase)))
+        if (e.EdgeTarget is { } target)
+        {
+            string item = target == EdgeStartupTarget.Service
+                ? "Служба переводится в ручной режим. Запуск по запросу остаётся доступен."
+                : "Отключается задание MachineCore. Периодическое задание MachineUA не меняется.";
+            return $"{item} Проверка автозагрузки каждые 5 минут через {EdgeStartup.TaskPath(target)}. Обновления Edge и WebView2 могут задержаться.";
+        }
+
+        if (e.Kind == AutorunKind.Service && (VpnOrProxy().IsMatch(text) || e.Key.Equals("CoworkVMService", StringComparison.OrdinalIgnoreCase)))
         {
             return "Служба нужна своей программе — отключение может помешать её работе.";
         }

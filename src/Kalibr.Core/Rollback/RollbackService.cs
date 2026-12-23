@@ -123,6 +123,13 @@ public sealed class RollbackService
 
     private bool TryRestore(RollbackEntry entry, List<RestoreFailure> failures)
     {
+        // Пока автоматическая проверка действует, восстановленная настройка снова сбросится.
+        if (failures.Any(f => f.Entry.Kind == Autoruns.EdgePolicyChange.KindName &&
+            f.Entry.Owners.Intersect(entry.Owners, StringComparer.OrdinalIgnoreCase).Any()))
+        {
+            failures.Add(new RestoreFailure(entry, "Сначала отмените задание Калибра для Edge Update."));
+            return false;
+        }
         if (!restorers.TryGetValue(entry.Kind, out IRestorer? restorer))
         {
             string message = $"Не умею откатывать записи вида «{entry.Kind}»";

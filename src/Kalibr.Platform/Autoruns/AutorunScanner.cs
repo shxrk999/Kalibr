@@ -121,7 +121,7 @@ public sealed class AutorunScanner
         }
     }
 
-    private static IEnumerable<AutorunEntry> TaskEntries()
+    internal static IEnumerable<AutorunEntry> TaskEntries()
     {
         Type type = Type.GetTypeFromProgID("Schedule.Service") ?? throw new InvalidOperationException("Планировщик недоступен");
         dynamic service = Activator.CreateInstance(type)!;

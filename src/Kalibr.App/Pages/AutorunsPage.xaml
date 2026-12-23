@@ -14,6 +14,14 @@
 
         <ScrollViewer>
             <StackPanel Margin="0,0,0,28">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="16,12"
+                        Visibility="{Binding HasEdgeStartup, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource T.Caption}">
+                        <Bold>Microsoft Edge Update</Bold><LineBreak />
+                        «Отключить отмеченные» закрепляет выбор в Планировщике Windows. Для записей из старой версии повторите отключение один раз.
+                        «Включить отмеченные» отменяет правило. Обновления Edge и WebView2 могут задержаться.
+                    </TextBlock>
+                </Border>
                 <TextBlock Style="{StaticResource T.Empty}" Text="Нет данных" Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
 
                 <DataGrid Style="{StaticResource Table}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" c:WheelBubbling.IsEnabled="True"
@@ -54,7 +62,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Тип" Binding="{Binding TypeText}" Width="120" />
-                        <DataGridTemplateColumn Header="Состояние" Width="100">
+                        <DataGridTemplateColumn Header="Состояние" Width="125">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type vm:AutorunRow}">
                                     <TextBlock x:Name="Tx" Text="{Binding StateText}" VerticalAlignment="Center" />

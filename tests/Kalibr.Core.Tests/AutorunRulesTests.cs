@@ -60,7 +60,7 @@ public class AutorunRulesTests
     {
         Assert.NotNull(AutorunRules.Hint(Entry(AutorunKind.Service, "Happ Proxy Client Service")));
         Assert.NotNull(AutorunRules.Hint(Entry(AutorunKind.Service, "WireGuard Tunnel")));
-        Assert.NotNull(AutorunRules.Hint(Entry(AutorunKind.Service, "Claude", key: "CoworkVMService")));
+        Assert.NotNull(AutorunRules.Hint(Entry(AutorunKind.Service, "VM Service", key: "CoworkVMService")));
         Assert.NotNull(AutorunRules.Hint(Entry(AutorunKind.Task, "Калибр — настройки видеокарты", command: "Kalibr.exe --apply-gpu")));
         Assert.Null(AutorunRules.Hint(Entry(AutorunKind.Service, "Steam Client Service")));
         Assert.Null(AutorunRules.Hint(Entry(AutorunKind.Registry, "Proxy tray")));
