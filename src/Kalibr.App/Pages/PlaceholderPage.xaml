@@ -1,0 +1,8 @@
+<UserControl x:Class="Kalibr.App.Pages.PlaceholderPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Kalibr.App.Controls">
+    <c:PageFrame Title="{Binding Title}">
+        <TextBlock Style="{StaticResource T.Empty}" Text="Раздел недоступен" />
+    </c:PageFrame>
+</UserControl>

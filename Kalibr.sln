@@ -1,0 +1,57 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{D5FA813F-8753-4E51-9F33-56D2B87F426D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kalibr.Core", "src\Kalibr.Core\Kalibr.Core.csproj", "{7337D0FC-DDD8-44D4-AC1D-CAE2B11715ED}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kalibr.Platform", "src\Kalibr.Platform\Kalibr.Platform.csproj", "{07115E0B-84EB-446A-ACE9-EC3D370E46EA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kalibr.App", "src\Kalibr.App\Kalibr.App.csproj", "{4892550C-BE01-47C3-BD85-0C0614284877}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{43FB8A91-7792-46ED-AB55-F68EDD5BB8C8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kalibr.Core.Tests", "tests\Kalibr.Core.Tests\Kalibr.Core.Tests.csproj", "{C6AF0CC5-9607-4AE5-BCC9-C7D06554AA81}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kalibr.Platform.Tests", "tests\Kalibr.Platform.Tests\Kalibr.Platform.Tests.csproj", "{F3995912-17C5-45EC-999E-0E912C356330}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7337D0FC-DDD8-44D4-AC1D-CAE2B11715ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7337D0FC-DDD8-44D4-AC1D-CAE2B11715ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7337D0FC-DDD8-44D4-AC1D-CAE2B11715ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7337D0FC-DDD8-44D4-AC1D-CAE2B11715ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{07115E0B-84EB-446A-ACE9-EC3D370E46EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{07115E0B-84EB-446A-ACE9-EC3D370E46EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{07115E0B-84EB-446A-ACE9-EC3D370E46EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{07115E0B-84EB-446A-ACE9-EC3D370E46EA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4892550C-BE01-47C3-BD85-0C0614284877}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4892550C-BE01-47C3-BD85-0C0614284877}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4892550C-BE01-47C3-BD85-0C0614284877}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4892550C-BE01-47C3-BD85-0C0614284877}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C6AF0CC5-9607-4AE5-BCC9-C7D06554AA81}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C6AF0CC5-9607-4AE5-BCC9-C7D06554AA81}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C6AF0CC5-9607-4AE5-BCC9-C7D06554AA81}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C6AF0CC5-9607-4AE5-BCC9-C7D06554AA81}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F3995912-17C5-45EC-999E-0E912C356330}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F3995912-17C5-45EC-999E-0E912C356330}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F3995912-17C5-45EC-999E-0E912C356330}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F3995912-17C5-45EC-999E-0E912C356330}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{7337D0FC-DDD8-44D4-AC1D-CAE2B11715ED} = {D5FA813F-8753-4E51-9F33-56D2B87F426D}
+		{07115E0B-84EB-446A-ACE9-EC3D370E46EA} = {D5FA813F-8753-4E51-9F33-56D2B87F426D}
+		{4892550C-BE01-47C3-BD85-0C0614284877} = {D5FA813F-8753-4E51-9F33-56D2B87F426D}
+		{C6AF0CC5-9607-4AE5-BCC9-C7D06554AA81} = {43FB8A91-7792-46ED-AB55-F68EDD5BB8C8}
+		{F3995912-17C5-45EC-999E-0E912C356330} = {43FB8A91-7792-46ED-AB55-F68EDD5BB8C8}
+	EndGlobalSection
+EndGlobal

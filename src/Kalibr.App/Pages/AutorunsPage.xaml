@@ -1,0 +1,77 @@
+<UserControl x:Class="Kalibr.App.Pages.AutorunsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Kalibr.App.Controls"
+             xmlns:vm="clr-namespace:Kalibr.App.ViewModels">
+    <c:PageFrame Title="{Binding Title}">
+        <c:PageFrame.Actions>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Обновить список" Style="{StaticResource Btn.Ghost}" Command="{Binding RefreshCommand}" />
+                <Button Content="Включить отмеченные" Command="{Binding EnableCheckedCommand}" Margin="8,0,0,0" />
+                <Button Content="Отключить отмеченные" Style="{StaticResource Btn.Primary}" Command="{Binding DisableCheckedCommand}" Margin="8,0,0,0" />
+            </StackPanel>
+        </c:PageFrame.Actions>
+
+        <ScrollViewer>
+            <StackPanel Margin="0,0,0,28">
+                <TextBlock Style="{StaticResource T.Empty}" Text="Нет данных" Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                <DataGrid Style="{StaticResource Table}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" c:WheelBubbling.IsEnabled="True"
+                          RowHeight="NaN" MinRowHeight="38"
+                          Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="48">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:AutorunRow}">
+                                    <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Программа" Width="3*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:AutorunRow}">
+                                    <Grid ToolTip="{Binding Details}" Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Microsoft" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text3}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                       Visibility="{Binding IsMicrosoft, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="&#xE7BA;" Style="{StaticResource T.Icon}" FontSize="13" Foreground="{StaticResource B.Warn}" Margin="8,0,0,0"
+                                                       Visibility="{Binding Hint, Converter={StaticResource EmptyToCollapsed}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Команда" Width="3*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:AutorunRow}">
+                                    <TextBlock Style="{StaticResource T.Mono}" Text="{Binding Command}" ToolTip="{Binding Command}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Тип" Binding="{Binding TypeText}" Width="120" />
+                        <DataGridTemplateColumn Header="Состояние" Width="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:AutorunRow}">
+                                    <TextBlock x:Name="Tx" Text="{Binding StateText}" VerticalAlignment="Center" />
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                            <Setter TargetName="Tx" Property="Foreground" Value="{StaticResource B.Text3}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Style="{StaticResource T.Caption}" Margin="12,12,12,0" Text="{Binding SelectedRow.Details}"
+                           Visibility="{Binding SelectedRow, Converter={StaticResource EmptyToCollapsed}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </c:PageFrame>
+</UserControl>

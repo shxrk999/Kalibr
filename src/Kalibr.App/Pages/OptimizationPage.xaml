@@ -1,0 +1,226 @@
+<UserControl x:Class="Kalibr.App.Pages.OptimizationPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Kalibr.App.Controls"
+             xmlns:vm="clr-namespace:Kalibr.App.ViewModels">
+    <c:PageFrame Title="{Binding Title}">
+        <c:PageFrame.Actions>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Что изменится" Command="{Binding PreviewCheckedCommand}" />
+                <Button Content="Применить отмеченное" Style="{StaticResource Btn.Primary}" Command="{Binding ApplyCheckedCommand}" Margin="8,0,0,0" />
+            </StackPanel>
+        </c:PageFrame.Actions>
+
+        <ScrollViewer>
+            <StackPanel Margin="0,0,0,28">
+
+                <!-- Проверка после обновления Windows -->
+                <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,0,12" Visibility="{Binding HasUpdateBanner, Converter={StaticResource BoolToVisibility}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel VerticalAlignment="Center">
+                            <c:SeverityBadge Severity="Desirable" VerticalAlignment="Top" DockPanel.Dock="Left" />
+                            <TextBlock Style="{StaticResource T.Body}" Text="{Binding UpdateBanner}" Margin="12,0,0,0" />
+                        </DockPanel>
+                        <Button Grid.Column="1" Content="Применить заново" Style="{StaticResource Btn.Primary}" Command="{Binding ReapplyBrokenCommand}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <!-- Подсказка, если анализа ещё не было -->
+                <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,0,12" Visibility="{Binding HasAnalysis, Converter={StaticResource InverseBoolToVisibility}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource T.Secondary}" VerticalAlignment="Center"
+                                   Text="Часть пунктов зависит от железа — для точных рекомендаций сначала выполните анализ ПК." />
+                        <Button Grid.Column="1" Content="Анализ ПК" Command="{Binding GoToAnalysisCommand}" Margin="16,0,0,0" />
+                    </Grid>
+                </Border>
+
+                <DockPanel Margin="0,0,0,12" Visibility="{Binding HasUnverified, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Content="Повторить проверку" Command="{Binding RetryChecksCommand}" Margin="16,0,0,0" />
+                    <TextBlock Style="{StaticResource T.Body}" VerticalAlignment="Center"
+                               Text="Часть настроек проверить не удалось. Выберите строку «Не проверено», чтобы узнать причину." />
+                </DockPanel>
+
+                <DataGrid Style="{StaticResource Table}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" c:WheelBubbling.IsEnabled="True">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="48">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:TweakRow}">
+                                    <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanCheck}" HorizontalAlignment="Left" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Настройка" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:TweakRow}">
+                                    <TextBlock x:Name="Tx" Text="{Binding Title}" ToolTip="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding CanCheck}" Value="False">
+                                            <Setter TargetName="Tx" Property="Foreground" Value="{StaticResource B.Text3}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Состояние" Width="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:TweakRow}">
+                                    <c:StatusLabel Status="{Binding Status}" ToolTip="{Binding Reason}"
+                                                   Visibility="{Binding DataContext.IsEvaluated, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BoolToVisibility}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Описание выбранной строки -->
+                <TextBlock Style="{StaticResource T.Caption}" Margin="12,12,12,0" Text="{Binding SelectedRow.Details}"
+                           Visibility="{Binding SelectedRow, Converter={StaticResource EmptyToCollapsed}}" />
+
+                <Grid Margin="0,20,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <WrapPanel VerticalAlignment="Center">
+                        <CheckBox Content="Создать точку восстановления перед изменениями" IsChecked="{Binding CreateRestorePoint}" Margin="0,0,16,8" />
+                        <Button Content="Создать точку восстановления" Style="{StaticResource Btn.Ghost}" Command="{Binding CreateRestorePointNowCommand}" Margin="0,0,0,8" />
+                    </WrapPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button Content="Откатить выбранную" Command="{Binding RollbackSelectedCommand}" />
+                        <Button Content="Откатить всё" Command="{Binding RollbackAllCommand}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Grid>
+
+                <WrapPanel Margin="0,16,0,0">
+                    <Button Content="Изоляция ядра (Целостность памяти)" Style="{StaticResource Btn.Link}" Command="{Binding OpenCoreIsolationCommand}"
+                            Margin="0,0,18,0" />
+                    <Button Content="Приостановить обновления в параметрах Windows" Style="{StaticResource Btn.Link}" Command="{Binding OpenWindowsUpdateCommand}" />
+                </WrapPanel>
+
+                <!-- Встроенные приложения -->
+                <Grid Margin="0,40,0,12" DataContext="{Binding Apps}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource T.Section}" Text="Встроенные приложения" />
+                        <TextBlock Style="{StaticResource T.Caption}" Margin="0,4,0,0" Text="Удаляются для всех пользователей и из образа Windows. Store, Xbox, Game Bar, Фотографии, Калькулятор, Блокнот и Paint не удаляются." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                        <Button Content="Обновить список" Command="{Binding LoadCommand}" />
+                        <Button Content="Удалить отмеченные" Command="{Binding RemoveCheckedCommand}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Grid>
+                <Grid DataContext="{Binding Apps}">
+                    <TextBlock Style="{StaticResource T.Empty}" Margin="0,16" Text="Лишних встроенных приложений нет">
+                        <TextBlock.Visibility>
+                            <MultiBinding Converter="{StaticResource AllTrueToVisible}">
+                                <Binding Path="IsLoaded" />
+                                <Binding Path="HasRows" Converter="{StaticResource Not}" />
+                            </MultiBinding>
+                        </TextBlock.Visibility>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource T.Empty}" Margin="0,16" Text="Нет данных"
+                               Visibility="{Binding IsLoaded, Converter={StaticResource InverseBoolToVisibility}}" />
+                    <DataGrid Style="{StaticResource Table}" ItemsSource="{Binding Rows}" c:WheelBubbling.IsEnabled="True"
+                              Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="48">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate DataType="{x:Type vm:AppRow}">
+                                        <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Приложение" Binding="{Binding Title}" Width="*" />
+                            <DataGridTemplateColumn Header="Пакет" Width="2*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate DataType="{x:Type vm:AppRow}">
+                                        <TextBlock Style="{StaticResource T.Mono}" Text="{Binding Package}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <WrapPanel Margin="0,12,0,0" DataContext="{Binding Apps}">
+                    <Button Content="Удалить Xbox Game Bar для себя" Style="{StaticResource Btn.Danger}" Command="{Binding RemoveGameBarCommand}" Margin="0,0,8,0" />
+                    <Button Content="Xbox Game Bar в Microsoft Store" Command="{Binding OpenGameBarStoreCommand}" />
+                </WrapPanel>
+
+                <!-- Очистка системы -->
+                <Grid Margin="0,40,0,12" DataContext="{Binding Cleanup}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource T.Section}" Text="Очистка системы" />
+                        <TextBlock Style="{StaticResource T.Caption}" Margin="0,4,0,0" Text="Отмечено только безопасное. Опасные пункты выделены и не отмечены." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                        <Button Content="Оценить размер" Command="{Binding EstimateCommand}" />
+                        <Button Content="Очистить отмеченное" Command="{Binding RunCommand}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Grid>
+                <DataGrid Style="{StaticResource Table}" DataContext="{Binding Cleanup}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" c:WheelBubbling.IsEnabled="True">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="48">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:CleanupRow}">
+                                    <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Что очистить" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:CleanupRow}">
+                                    <TextBlock x:Name="Tx" Text="{Binding Title}" ToolTip="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Dangerous}" Value="True">
+                                            <Setter TargetName="Tx" Property="Foreground" Value="{StaticResource B.Bad}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Размер" Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:CleanupRow}">
+                                    <TextBlock Style="{StaticResource T.Mono}" Text="{Binding Size}" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Style="{StaticResource T.Caption}" Margin="12,12,12,0" DataContext="{Binding Cleanup}" Text="{Binding SelectedRow.Details}"
+                           Visibility="{Binding SelectedRow, Converter={StaticResource EmptyToCollapsed}}" />
+
+                <!-- Google Chrome -->
+                <Border Style="{StaticResource Card}" Margin="0,40,0,0" DataContext="{Binding Chrome}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Section}" Text="Google Chrome" />
+                            <TextBlock Style="{StaticResource T.Secondary}" Margin="0,4,0,0" Text="{Binding VersionText}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Установить последнюю версию" Command="{Binding InstallCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </c:PageFrame>
+</UserControl>

@@ -1,0 +1,34 @@
+name: Ошибка в Калибре
+description: Сообщить о сбое или неверном результате
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Эта запись будет публичной. Удалите имена, пути, ключи, серийные номера и идентификаторы устройств.
+        Не прикладывайте журналы целиком. Для сообщений об уязвимостях следуйте SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Версия Калибра и сборка Windows
+      placeholder: Калибр 0.9.1, Windows 11, номер сборки
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Какие действия привели к ошибке?
+      description: Укажите раздел и выбранную настройку. Не повторяйте опасные действия ради отчёта.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что ожидали и что произошло?
+      description: Если была ошибка, добавьте только обезличенный текст сообщения.
+    validations:
+      required: true
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Удалось ли вернуть исходное состояние?
+      description: Укажите, выполняли ли вы откат и что произошло после него.

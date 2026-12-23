@@ -1,0 +1,10 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:cv="clr-namespace:Kalibr.App.Converters">
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <cv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+    <cv:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
+    <cv:NotConverter x:Key="Not" />
+    <cv:AllTrueToVisibleConverter x:Key="AllTrueToVisible" />
+    <cv:EqualsToBoolConverter x:Key="EqualsToBool" />
+</ResourceDictionary>

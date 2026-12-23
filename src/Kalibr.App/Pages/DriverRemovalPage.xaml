@@ -1,0 +1,99 @@
+<UserControl x:Class="Kalibr.App.Pages.DriverRemovalPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Kalibr.App.Controls"
+             xmlns:vm="clr-namespace:Kalibr.App.ViewModels">
+    <c:PageFrame Title="{Binding Title}">
+        <c:PageFrame.Actions>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Показать, что будет удалено" Command="{Binding PreviewCommand}" />
+                <Button Content="Удалить драйвер" Style="{StaticResource Btn.Danger}" Command="{Binding RemoveCommand}" Margin="8,0,0,0" />
+            </StackPanel>
+        </c:PageFrame.Actions>
+
+        <ScrollViewer>
+            <StackPanel Margin="0,0,0,28">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"
+                        Visibility="{Binding HasPendingRemoval, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource T.Section}" Text="Проверьте режим загрузки Windows" />
+                        <TextBlock Style="{StaticResource T.Body}" Margin="0,8,0,12"
+                                   Text="Калибр ещё не подтвердил возврат обычной загрузки. Если переход в безопасный режим прервался, отмените удаление перед перезагрузкой ПК." />
+                        <Button HorizontalAlignment="Left" Content="Отменить удаление и вернуть обычную загрузку" Command="{Binding CancelPendingCommand}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource T.Caption}" Text="Производитель видеокарты" />
+                        <ItemsControl ItemsSource="{Binding Vendors}" Margin="0,10,0,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:VendorChoice}">
+                                    <RadioButton GroupName="Vendor" Content="{Binding Title}" Margin="0,0,24,0" Cursor="Hand" Foreground="{StaticResource B.Text}"
+                                                 Command="{Binding DataContext.SelectVendorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                        <RadioButton.IsChecked>
+                                            <MultiBinding Converter="{StaticResource EqualsToBool}" Mode="OneWay">
+                                                <Binding />
+                                                <Binding Path="DataContext.SelectedVendor" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                            </MultiBinding>
+                                        </RadioButton.IsChecked>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <CheckBox Content="Запретить Windows ставить драйвер, пока вы не установите свой" IsChecked="{Binding BlockWindowsUpdate}" Margin="0,18,0,0" />
+                        <CheckBox Content="Выполнить в безопасном режиме" IsChecked="{Binding UseSafeMode}" Margin="0,10,0,0"
+                                  ToolTip="Не обязательно. Программа сама перезагрузится в безопасный режим, удалит драйвер и вернёт обычную загрузку." />
+                        <Button Content="Вернуть прежние настройки установки драйверов" Style="{StaticResource Btn.Link}" Command="{Binding UnblockCommand}" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                Visibility="{Binding CanRestoreDriverSettings, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Что будет удалено -->
+                <StackPanel Visibility="{Binding HasPlan, Converter={StaticResource BoolToVisibility}}" Margin="0,24,0,0">
+                    <TextBlock Style="{StaticResource T.Secondary}" Text="{Binding PlanSummary}" Margin="0,0,0,12" />
+                    <ItemsControl ItemsSource="{Binding Plan}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:PlanGroup}">
+                                <Expander Margin="0,0,0,8" Foreground="{StaticResource B.Text}">
+                                    <Expander.Header>
+                                        <TextBlock Style="{StaticResource T.Body}" FontWeight="SemiBold" Text="{Binding Header}" />
+                                    </Expander.Header>
+                                    <ItemsControl ItemsSource="{Binding Items}" Margin="28,6,0,4" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource T.Mono}" Text="{Binding}" Margin="0,2" TextWrapping="Wrap" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Журнал операции: показывается только после запуска -->
+                <Border Style="{StaticResource Card}" Margin="0,24,0,0" Visibility="{Binding HasRun, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Style="{StaticResource T.Section}" Text="Журнал удаления" VerticalAlignment="Center" />
+                            <Button Content="Перезагрузить сейчас" Style="{StaticResource Btn.Primary}" Command="{Binding RebootNowCommand}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding OperationLog}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource T.Mono}" Text="{Binding}" Margin="0,2" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </c:PageFrame>
+</UserControl>

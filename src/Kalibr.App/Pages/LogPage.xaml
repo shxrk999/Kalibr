@@ -1,0 +1,52 @@
+<UserControl x:Class="Kalibr.App.Pages.LogPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Kalibr.App.Controls"
+             xmlns:vm="clr-namespace:Kalibr.App.ViewModels">
+    <c:PageFrame Title="{Binding Title}">
+        <c:PageFrame.Actions>
+            <Button Content="Открыть файл журнала" Command="{Binding OpenFileCommand}" />
+        </c:PageFrame.Actions>
+
+        <Grid Margin="0,0,0,24">
+            <TextBlock Style="{StaticResource T.Empty}" Text="Действий пока нет"
+                       Visibility="{Binding HasActions, Converter={StaticResource InverseBoolToVisibility}}" />
+
+            <!-- Окно журнала показывается, только если есть хотя бы одно действие -->
+            <ListBox x:Name="Lines" ItemsSource="{Binding Lines}" Background="Transparent" BorderThickness="0"
+                     Visibility="{Binding HasActions, Converter={StaticResource BoolToVisibility}}"
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Focusable" Value="False" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <ContentPresenter Margin="0,0,0,10" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:LogLine}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="168" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource T.Mono}" Foreground="{StaticResource B.Text3}" Text="{Binding Time}" Margin="0,1,0,0" />
+                            <TextBlock x:Name="Tx" Grid.Column="1" Style="{StaticResource T.Body}" Text="{Binding Text}" />
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                <Setter TargetName="Tx" Property="Foreground" Value="{StaticResource B.Bad}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </c:PageFrame>
+</UserControl>

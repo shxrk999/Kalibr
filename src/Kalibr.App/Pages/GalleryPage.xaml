@@ -1,0 +1,112 @@
+<UserControl x:Class="Kalibr.App.Pages.GalleryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Kalibr.App.Controls"
+             xmlns:vm="clr-namespace:Kalibr.App.ViewModels">
+    <c:PageFrame Title="{Binding Title}" Subtitle="Видна только при запуске с ключом --gallery">
+        <c:PageFrame.Actions>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Подтверждение" Command="{Binding ShowConfirmCommand}" />
+                <Button Content="Ошибка" Command="{Binding RunErrorCommand}" Margin="8,0,0,0" />
+                <Button Content="Фоновая операция" Style="{StaticResource Btn.Primary}" Command="{Binding RunProgressCommand}" Margin="8,0,0,0" />
+            </StackPanel>
+        </c:PageFrame.Actions>
+
+        <ScrollViewer>
+            <StackPanel Margin="0,0,0,28">
+
+                <TextBlock Style="{StaticResource T.Section}" Text="Карточки" Margin="0,0,0,12" />
+                <UniformGrid Columns="3" Margin="-6,0,-6,0">
+                    <Border Style="{StaticResource Card}" Margin="6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Caption}" Text="Заголовок" />
+                            <TextBlock Style="{StaticResource T.Value}" Text="Главное значение" Margin="0,6,0,4" />
+                            <TextBlock Style="{StaticResource T.Caption}" Text="Подпись в одну-две строки" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Caption}" Text="Числа" />
+                            <TextBlock Style="{StaticResource T.Value}" Text="16 ГБ · 2400 МГц" Margin="0,6,0,4" />
+                            <TextBlock Style="{StaticResource T.Mono}" Text="582.78 · 32.0.15.8278" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Caption}" Text="Длинный текст" />
+                            <TextBlock Style="{StaticResource T.Value}" Text="Очень длинное значение, которое переносится на новую строку" Margin="0,6,0,4" />
+                            <TextBlock Style="{StaticResource T.Caption}" Text="Ничего не обрезается" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <TextBlock Style="{StaticResource T.Section}" Text="Рекомендации" Margin="0,28,0,12" />
+                <ItemsControl ItemsSource="{Binding Severities}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="20,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="112" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:SeverityBadge Severity="{Binding}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Style="{StaticResource T.Body}" FontWeight="SemiBold" Text="Заголовок рекомендации" />
+                                        <TextBlock Style="{StaticResource T.Secondary}" Margin="0,4,0,0" Text="Понятный текст «что сделать» — одна-две строки без жаргона." />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource T.Section}" Text="Список с галочками и состоянием" Margin="0,28,0,12" />
+                <DataGrid Style="{StaticResource Table}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" c:WheelBubbling.IsEnabled="True">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="48">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:SampleRow}">
+                                    <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Настройка" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:SampleRow}">
+                                    <TextBlock Text="{Binding Title}" ToolTip="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Состояние" Width="180">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:SampleRow}">
+                                    <c:StatusLabel Status="{Binding Status}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Style="{StaticResource T.Caption}" Margin="12,10,0,0" Text="{Binding SelectedRow.Description}" />
+
+                <TextBlock Style="{StaticResource T.Section}" Text="Кнопки и галочки" Margin="0,28,0,12" />
+                <WrapPanel>
+                    <Button Content="Главное действие" Style="{StaticResource Btn.Primary}" Margin="0,0,8,8" />
+                    <Button Content="Обычное" Margin="0,0,8,8" />
+                    <Button Content="Тихое" Style="{StaticResource Btn.Ghost}" Margin="0,0,8,8" />
+                    <Button Content="Удалить драйвер" Style="{StaticResource Btn.Danger}" Margin="0,0,8,8" />
+                    <Button Content="Недоступно" IsEnabled="False" Margin="0,0,16,8" />
+                    <Button Content="Ссылка на настройку" Style="{StaticResource Btn.Link}" VerticalAlignment="Center" Margin="0,0,0,8" />
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <CheckBox Content="Создать точку восстановления перед изменениями" />
+                    <CheckBox Content="Отмечено" IsChecked="True" Margin="24,0,0,0" />
+                    <CheckBox Content="Недоступно" IsEnabled="False" Margin="24,0,0,0" />
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource T.Section}" Text="Пустое состояние" Margin="0,28,0,0" />
+                <TextBlock Style="{StaticResource T.Empty}" Text="Нет данных" />
+            </StackPanel>
+        </ScrollViewer>
+    </c:PageFrame>
+</UserControl>

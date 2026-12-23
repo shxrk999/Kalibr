@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Kalibr</AssemblyName>
+    <RootNamespace>Kalibr.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Kalibr.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyTitle>Калибр — настройка игрового ПК</AssemblyTitle>
+    <Description>Анализ и оптимизация Windows для игровых ПК</Description>
+    <!-- Действует только при публикации одним самодостаточным файлом -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kalibr.Core\Kalibr.Core.csproj" />
+    <ProjectReference Include="..\Kalibr.Platform\Kalibr.Platform.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Kalibr.ico" />
+  </ItemGroup>
+
+</Project>

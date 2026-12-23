@@ -1,0 +1,21 @@
+* text=auto
+*.cs text eol=crlf
+*.xaml text eol=crlf
+*.ps1 text eol=crlf
+*.sln text eol=crlf
+*.yml text eol=lf
+*.md text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+
+# Release archives
+/screenshots export-ignore
+/reference export-ignore
+/TestResults export-ignore
+/publish export-ignore
+/*.md export-ignore
+/README.md -export-ignore
+/RELEASE-NOTES.md -export-ignore
+/SECURITY.md -export-ignore
+/tools/screenshot.ps1 export-ignore
