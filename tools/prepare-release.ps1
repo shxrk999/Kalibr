@@ -101,8 +101,7 @@ function Copy-KalibrNotices([string] $Destination) {
 }
 
 function Build-KalibrPackage([string] $Work, [string] $Version, [string] $Dotnet, [switch] $CheckOnly) {
-    $binaryName = "Kalibr-$Version-win-x64"
-    $binary = Join-Path $Work $binaryName
+    $binary = Join-Path $Work 'Kalibr'
     $results = Join-Path $Work 'results'
     & $Dotnet build Kalibr.sln -c Release -p:NuGetAuditMode=all --disable-build-servers -m:1
     $filter = 'FullyQualifiedName~Kalibr.Core.Tests.|Category=Portable'
@@ -156,9 +155,9 @@ try {
         [IO.Compression.ZipFile]::ExtractToDirectory($source, $work)
         Push-Location -LiteralPath (Join-Path $work $prefix)
         try {
-            foreach ($doc in 'README.md', 'RELEASE-NOTES.md') {
-                if (-not (Get-Content $doc -Raw).Contains("$prefix-win-x64.zip")) {
-                    throw "Обновите номер версии в $doc"
+            foreach ($doc in 'README.md', 'RELEASE-NOTES.md', 'docs/GUIDE.md') {
+                if (-not (Get-Content $doc -Raw).Contains("/releases/download/v$version/Kalibr.zip")) {
+                    throw "Проверьте ссылку на архив программы в $doc"
                 }
             }
             Build-KalibrPackage $work $version $dotnetHost -CheckOnly:$CheckOnly
@@ -170,7 +169,7 @@ try {
             return
         }
 
-        $archives = @($source, (Join-Path $work "$prefix-win-x64.zip"))
+        $archives = @($source, (Join-Path $work 'Kalibr.zip'))
         $checksums = foreach ($archive in $archives) {
             $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
             "$hash  $([IO.Path]::GetFileName($archive))"
