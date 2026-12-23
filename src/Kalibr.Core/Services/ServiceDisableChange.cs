@@ -14,7 +14,10 @@ public enum ServiceStart
     Disabled = 4,
 }
 
-public sealed record ServiceState(string Name, string DisplayName, ServiceStart Start, bool DelayedAutoStart, bool Running);
+public sealed record ServiceState(string Name, string DisplayName, ServiceStart Start, bool DelayedAutoStart, bool Running)
+{
+    public bool PausedOrPending { get; init; }
+}
 
 public interface IServiceManager
 {
@@ -50,9 +53,12 @@ public sealed class ServiceDisableChange : IChange
 
     private readonly IServiceManager services;
 
-    public ServiceDisableChange(IServiceManager services, string serviceName, string title)
+    private readonly bool requireStopped;
+
+    public ServiceDisableChange(IServiceManager services, string serviceName, string title, bool requireStopped = false)
     {
         this.services = services;
+        this.requireStopped = requireStopped;
         ServiceName = serviceName;
         Title = title;
     }
@@ -67,7 +73,8 @@ public sealed class ServiceDisableChange : IChange
 
     public bool IsAvailable() => services.Get(ServiceName) != null;
 
-    public bool IsApplied() => services.Get(ServiceName) is { Start: ServiceStart.Disabled };
+    public bool IsApplied() => services.Get(ServiceName) is { Start: ServiceStart.Disabled } s &&
+        (!requireStopped || (!s.Running && !s.PausedOrPending));
 
     public RollbackEntry Capture()
     {
@@ -95,7 +102,7 @@ public sealed class ServiceDisableChange : IChange
         {
             services.Stop(ServiceName, StopTimeout);
         }
-        catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
+        catch (Exception ex) when (!requireStopped && ex is (TimeoutException or InvalidOperationException))
         {
             // Тип запуска уже «Отключена»; служба остановится после перезагрузки.
         }
@@ -141,7 +148,11 @@ public sealed class ServiceRestorer : IRestorer
         }
 
         services.SetStart(entry.Target, start, delayed);
-        if (running)
+        if (Autoruns.EdgeStartup.IsUpdateService(entry.Target) &&
+            (services.Get(entry.Target) is not { } restored || restored.Start != start ||
+             (start == ServiceStart.Automatic && restored.DelayedAutoStart != delayed)))
+            throw new InvalidOperationException($"Windows не подтвердила возврат типа запуска {entry.Target}.");
+        if (running && start != ServiceStart.Disabled)
         {
             services.Start(entry.Target, StartTimeout);
         }

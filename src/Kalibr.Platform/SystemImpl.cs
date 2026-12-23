@@ -32,7 +32,7 @@ public sealed class SystemApis
 
     public IScheduledTasks Tasks => tasks;
 
-    public Core.Autoruns.IEdgeStartupPolicy EdgeStartup { get; } = new Autoruns.WindowsEdgeStartupPolicy();
+    public Core.Autoruns.ILegacyEdgeTasks LegacyEdgeTasks { get; } = new Autoruns.WindowsLegacyEdgeTasks();
 
     public Kalibr.Core.Gpu.ILogonTasks LogonTasks => tasks;
 
@@ -112,7 +112,7 @@ public sealed class SystemApis
         yield return new RegistryRestorer(Registry);
         yield return new ServiceRestorer(Services);
         yield return new TaskRestorer(Tasks);
-        yield return new Core.Autoruns.EdgePolicyRestorer(EdgeStartup);
+        yield return new Core.Autoruns.LegacyEdgeTaskRestorer(LegacyEdgeTasks);
         yield return new EventLogRestorer(EventLogs);
         yield return new PowerSchemeRestorer(Power);
         yield return new PowerSchemeRestorer(Power, restoreActive: false);

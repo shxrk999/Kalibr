@@ -216,9 +216,10 @@ public sealed class AutorunScanner
             int start = registry.GetValue(key, "Start")?.Data is int s ? s : -1;
             int svcType = registry.GetValue(key, "Type")?.Data is int t ? t : 0;
             bool ourDisabled = extra.Contains(name);
-            if ((start != (int)ServiceStart.Automatic && !ourDisabled) || (svcType & 0x30) == 0 || (svcType & 0x40) != 0)
+            bool edge = EdgeStartup.IsUpdateService(name);
+            if ((start != (int)ServiceStart.Automatic && !ourDisabled && !edge) || (svcType & 0x30) == 0 || (svcType & 0x40) != 0)
             {
-                continue; // только автоматические службы Win32, без шаблонов пользовательских служб
+                continue; // Службы Edge Update также видны в ручном и отключённом режиме.
             }
 
             string imagePath = registry.GetValue(key, "ImagePath")?.Data as string ?? string.Empty;
@@ -241,9 +242,12 @@ public sealed class AutorunScanner
             {
                 Id = "svc:" + name,
                 Kind = AutorunKind.Service,
-                Name = state.DisplayName,
+                Name = edge && !state.DisplayName.Contains($"({name})", StringComparison.OrdinalIgnoreCase)
+                    ? $"{state.DisplayName} ({name})" : state.DisplayName,
                 Command = imagePath,
-                IsEnabled = state.Start == ServiceStart.Automatic,
+                StartType = state.Start,
+                IsEnabled = edge ? state.Start != ServiceStart.Disabled || state.Running || state.PausedOrPending
+                    : state.Start == ServiceStart.Automatic,
                 IsMicrosoft = company.Contains("Microsoft", StringComparison.OrdinalIgnoreCase),
                 Location = $"Служба {name}",
                 Key = name,

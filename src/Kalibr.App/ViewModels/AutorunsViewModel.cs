@@ -5,6 +5,7 @@ using Kalibr.App.Dialogs;
 using Kalibr.Core.Autoruns;
 using Kalibr.Core.Logging;
 using Kalibr.Core.Operations;
+using Kalibr.Core.Services;
 using Kalibr.Platform.Autoruns;
 
 namespace Kalibr.App.ViewModels;
@@ -29,13 +30,12 @@ public sealed partial class AutorunRow : ObservableObject
 
     public bool IsEnabled => Entry.IsEnabled;
 
-    public string StateText => Entry switch
+    public string StateText => Entry.StartType switch
     {
-        { Missing: true } => "Нет записи",
-        { CanPin: true, KeepDisabled: true } => "Сбой правила",
-        { KeepDisabled: true, IsEnabled: true } => "Возвращено",
-        { KeepDisabled: true } => "Закреплено",
-        { Kind: AutorunKind.Service, IsEnabled: false } => "Вручную",
+        ServiceStart.Disabled when Entry.IsEnabled => "Не остановлена",
+        ServiceStart.Disabled => "Отключена",
+        ServiceStart.Manual => "Вручную",
+        ServiceStart.Automatic => "Автоматически",
         _ => Entry.IsEnabled ? "Включено" : "Отключено",
     };
 
@@ -43,8 +43,7 @@ public sealed partial class AutorunRow : ObservableObject
 
     public string? Hint => Entry.Hint;
 
-    public string Details => Entry.Missing ? "Нажмите «Включить отмеченные», чтобы удалить оставшееся задание Калибра."
-        : Hint == null ? Entry.Location : $"{Entry.Location}. {Hint}";
+    public string Details => Hint == null ? Entry.Location : $"{Entry.Location}. {Hint}";
 }
 
 /// <summary>Отключение и восстановление записей автозагрузки без их удаления.</summary>
@@ -62,6 +61,9 @@ public sealed partial class AutorunsViewModel : PageViewModel
 
     [ObservableProperty]
     private bool hasEdgeStartup;
+
+    [ObservableProperty]
+    private bool hasLegacyTasks;
 
     public AutorunsViewModel(AutorunScanner scanner, AutorunService service, OperationRunner operations, IDialogService dialogs, IActionLog log, bool isElevated)
         : base("Автозагрузка")
@@ -90,11 +92,18 @@ public sealed partial class AutorunsViewModel : PageViewModel
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        (bool ok, (IReadOnlyList<AutorunEntry> Entries, List<string> Warnings) result) = await operations.RunAsync("Чтение автозагрузки", c =>
+        (bool ok, (IReadOnlyList<AutorunEntry> Entries, List<string> Warnings, bool Legacy) result) = await operations.RunAsync("Чтение автозагрузки", c =>
         {
             var warnings = new List<string>();
             IReadOnlyList<AutorunEntry> entries = scanner.Scan(service.DisabledServiceNames(), warnings);
-            return Task.FromResult((service.WithSavedState(entries, warnings), warnings));
+            bool legacy = false;
+            try { legacy = service.HasLegacyTasks(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                warnings.Add("задания Калибра 0.9.2 — " + ex.Message);
+            }
+
+            return Task.FromResult((service.WithSavedState(entries), warnings, legacy));
         });
         if (!ok)
         {
@@ -112,6 +121,7 @@ public sealed partial class AutorunsViewModel : PageViewModel
             Rows.Add(new AutorunRow(e));
         }
 
+        HasLegacyTasks = result.Legacy;
         HasEdgeStartup = Rows.Any(r => r.Entry.EdgeTarget != null);
     }
 
@@ -121,13 +131,39 @@ public sealed partial class AutorunsViewModel : PageViewModel
     [RelayCommand]
     private Task EnableCheckedAsync() => ToggleAsync(true);
 
-    private async Task ToggleAsync(bool enable)
+    [RelayCommand]
+    private Task DisableEdgeAsync() => ToggleAsync(false, edgeOnly: true);
+
+    [RelayCommand]
+    private Task RestoreEdgeAsync() => ToggleAsync(true, edgeOnly: true);
+
+    [RelayCommand]
+    private async Task RemoveLegacyTasksAsync()
     {
-        List<AutorunRow> selected = Rows.Where(r => r.IsChecked &&
-            (r.IsEnabled != enable || (enable ? r.Entry.KeepDisabled : r.Entry.CanPin))).ToList();
+        if (!isElevated)
+        {
+            dialogs.Error("Нужны права администратора", "Перезапустите программу от имени администратора.");
+            return;
+        }
+
+        if (!dialogs.Confirm("Удалить задания Калибра 0.9.2?",
+            "Фоновые проверки Edge Update прекратятся. Текущие параметры служб и заданий Microsoft сохранятся.",
+            [], "Удалить")) return;
+
+        await operations.RunAsync("Удаление заданий Калибра 0.9.2", _ => service.RemoveLegacyTasks());
+        await RefreshAsync();
+    }
+
+    private async Task ToggleAsync(bool enable, bool edgeOnly = false)
+    {
+        List<AutorunRow> selected = Rows.Where(r => edgeOnly
+            ? r.Entry.EdgeTarget != null && (enable ? r.Entry.CanRestore : r.IsEnabled)
+            : r.IsChecked && (r.IsEnabled != enable || (enable && r.Entry.CanRestore))).ToList();
         if (selected.Count == 0)
         {
-            dialogs.Info("Нечего менять", enable ? "Отметьте отключённые записи, которые нужно включить." : "Отметьте включённые записи, которые нужно отключить.");
+            dialogs.Info("Нечего менять", edgeOnly
+                ? (enable ? "Нет сохранённых настроек Edge Update для восстановления." : "Все найденные записи Edge Update уже отключены.")
+                : (enable ? "Отметьте отключённые записи, которые нужно включить." : "Отметьте включённые записи, которые нужно отключить."));
             return;
         }
 
@@ -138,21 +174,29 @@ public sealed partial class AutorunsViewModel : PageViewModel
         }
 
         var items = selected.Select(r => new ConfirmItem(enable || r.Hint == null ? r.Name : $"{r.Name} — {r.Hint}", r.Hint != null && !enable)).ToList();
-        string heading = enable ? "Включить отмеченные?" : "Отключить отмеченные?";
-        string message = enable ? "Будут снова запускаться вместе с Windows:" : "Перестанут запускаться вместе с Windows (ничего не удаляется, можно включить обратно):";
-        if (selected.Any(r => r.Entry.EdgeTarget != null))
+        bool edge = selected.Any(r => r.Entry.EdgeTarget != null);
+        bool cleanup = edge && HasLegacyTasks;
+        string heading = edgeOnly
+            ? (enable ? "Восстановить Edge Update?" : "Отключить Edge Update?")
+            : (enable ? "Включить отмеченные?" : "Отключить отмеченные?");
+        string message = enable ? "Записи будут включены." : "Записи будут отключены. Их можно включить обратно.";
+        if (edge)
         {
             message = enable
-                ? "Калибр удалит свои задания для выбранных записей Edge и восстановит доступные параметры автозагрузки."
-                : "Калибр отключит автозапуск выбранных записей. Для Edge Update будут созданы видимые задания Windows с повышенными правами. Они проверяют выбор и повторяют отключение, пока вы не включите запись или не выполните общий откат.";
+                ? "Калибр вернёт сохранённые параметры запуска. Службы Edge Update без сохранённых параметров перейдут в ручной режим."
+                : "Калибр один раз отключит указанные записи и остановит выбранные службы Edge Update. Установщик или обновление Windows могут вернуть автозапуск.";
+            if (cleanup) message += " Калибр также удалит свои задания проверки Edge Update из версии 0.9.2.";
         }
-        if (!dialogs.Confirm(heading, message, items, enable ? "Включить" : "Отключить"))
+        if (!dialogs.Confirm(heading, message, items, enable ? (edgeOnly ? "Восстановить" : "Включить") : "Отключить",
+            danger: edge && !enable, warning: edge && !enable
+                ? "Edge и WebView2 могут перестать получать обновления безопасности." : null))
         {
             return;
         }
 
         (bool ok, List<AutorunToggleResult>? results) = await operations.RunAsync(enable ? "Включение автозагрузки" : "Отключение автозагрузки", c =>
         {
+            if (cleanup) service.RemoveLegacyTasks();
             var list = new List<AutorunToggleResult>();
             for (int i = 0; i < selected.Count; i++)
             {

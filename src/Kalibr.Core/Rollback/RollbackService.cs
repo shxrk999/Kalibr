@@ -124,7 +124,7 @@ public sealed class RollbackService
     private bool TryRestore(RollbackEntry entry, List<RestoreFailure> failures)
     {
         // Пока автоматическая проверка действует, восстановленная настройка снова сбросится.
-        if (failures.Any(f => f.Entry.Kind == Autoruns.EdgePolicyChange.KindName &&
+        if (failures.Any(f => f.Entry.Kind == Autoruns.LegacyEdgeTaskRestorer.KindName &&
             f.Entry.Owners.Intersect(entry.Owners, StringComparer.OrdinalIgnoreCase).Any()))
         {
             failures.Add(new RestoreFailure(entry, "Сначала отмените задание Калибра для Edge Update."));

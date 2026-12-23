@@ -234,7 +234,7 @@ public partial class App : Application
         collection.AddSingleton(sp =>
         {
             SystemApis apis = sp.GetRequiredService<SystemApis>();
-            var service = new AutorunService(sp.GetRequiredService<RollbackJournal>(), sp.GetRequiredService<RollbackService>(), actionLog, apis.Registry, apis.Tasks, apis.Services, apis.EdgeStartup);
+            var service = new AutorunService(sp.GetRequiredService<RollbackJournal>(), sp.GetRequiredService<RollbackService>(), actionLog, apis.Registry, apis.Tasks, apis.Services, apis.LegacyEdgeTasks);
             return new AutorunsViewModel(new AutorunScanner(apis.Registry, apis.Services), service, sp.GetRequiredService<OperationRunner>(),
                 sp.GetRequiredService<IDialogService>(), actionLog, elevated);
         });

@@ -151,6 +151,12 @@ public static class AutorunChanges
     {
         AutorunKind.Registry or AutorunKind.StartupFolder => new IChange[] { new StartupApprovedChange(registry, e.ApprovedKey, e.ValueName, enable, $"Автозагрузка: {e.Name}") },
         AutorunKind.Task => new IChange[] { new TaskDisableChange(tasks, e.Key, $"Задача: {e.Name}", enable) },
+        AutorunKind.Service when EdgeStartup.IsUpdateService(e.Key) => new IChange[]
+        {
+            enable
+                ? new ServiceStartTypeChange(services, e.Key, ServiceStart.Manual, false, $"Служба: {e.Name} — вручную")
+                : new ServiceDisableChange(services, e.Key, $"Служба: {e.Name}", requireStopped: true),
+        },
         AutorunKind.Service => new IChange[]
         {
             enable

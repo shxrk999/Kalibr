@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Kalibr.Core.Safety;
+using Kalibr.Core.Services;
 
 namespace Kalibr.Core.Autoruns;
 
@@ -27,11 +28,9 @@ public sealed record AutorunEntry
 
     public bool IsEnabled { get; init; }
 
-    public bool KeepDisabled { get; init; }
+    public ServiceStart? StartType { get; init; }
 
-    public bool CanPin { get; init; }
-
-    public bool Missing { get; init; }
+    public bool CanRestore { get; init; }
 
     public EdgeStartupTarget? EdgeTarget => EdgeStartup.Target(this);
 
@@ -122,10 +121,9 @@ public static partial class AutorunRules
         string text = $"{e.Name} {e.Key} {e.Command}";
         if (e.EdgeTarget is { } target)
         {
-            string item = target == EdgeStartupTarget.Service
-                ? "Служба переводится в ручной режим. Запуск по запросу остаётся доступен."
-                : "Отключается задание MachineCore. Периодическое задание MachineUA не меняется.";
-            return $"{item} Проверка автозагрузки каждые 5 минут через {EdgeStartup.TaskPath(target)}. Обновления Edge и WebView2 могут задержаться.";
+            return target == EdgeStartupTarget.Service
+                ? "Калибр остановит службу и запретит её запуск, в том числе по запросу."
+                : "Калибр отключит запуск MachineCore при входе в Windows. Задача MachineUA не меняется.";
         }
 
         if (e.Kind == AutorunKind.Service && (VpnOrProxy().IsMatch(text) || e.Key.Equals("CoworkVMService", StringComparison.OrdinalIgnoreCase)))

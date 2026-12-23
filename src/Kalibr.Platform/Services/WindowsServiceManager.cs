@@ -28,7 +28,11 @@ public sealed partial class WindowsServiceManager : IServiceManager
             using var controller = new ServiceController(name);
             ServiceControllerStatus status = controller.Status;
             var start = (ServiceStart)(int)controller.StartType;
-            return new ServiceState(controller.ServiceName, controller.DisplayName, start, ReadDelayed(controller.ServiceName), status == ServiceControllerStatus.Running);
+            return new ServiceState(controller.ServiceName, controller.DisplayName, start, ReadDelayed(controller.ServiceName),
+                status == ServiceControllerStatus.Running)
+            {
+                PausedOrPending = status is not (ServiceControllerStatus.Running or ServiceControllerStatus.Stopped),
+            };
         }
         catch (InvalidOperationException)
         {
@@ -82,8 +86,15 @@ public sealed partial class WindowsServiceManager : IServiceManager
     public void Stop(string name, TimeSpan timeout)
     {
         using var controller = new ServiceController(name);
-        if (controller.Status is ServiceControllerStatus.Stopped or ServiceControllerStatus.StopPending)
+        if (controller.Status == ServiceControllerStatus.Stopped)
         {
+            return;
+        }
+
+        if (controller.Status == ServiceControllerStatus.StopPending)
+        {
+            if (Core.Autoruns.EdgeStartup.IsUpdateService(name))
+                WaitFor(controller, ServiceControllerStatus.Stopped, timeout);
             return;
         }
 
@@ -92,7 +103,7 @@ public sealed partial class WindowsServiceManager : IServiceManager
             throw new InvalidOperationException($"Служба {name} не поддерживает остановку");
         }
 
-        controller.Stop();
+        controller.Stop(stopDependentServices: !Core.Autoruns.EdgeStartup.IsUpdateService(name));
         WaitFor(controller, ServiceControllerStatus.Stopped, timeout);
     }
 
